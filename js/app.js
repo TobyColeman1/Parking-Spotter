@@ -36,6 +36,17 @@ try {
 } catch (e) {}
 const storeSaved = () => { try { localStorage.setItem("ps-saved", JSON.stringify(state.saved)); } catch (e) {} };
 
+// ---------- links that open a place, e.g. /?lat=53.3256&lng=-6.2526&name=Ranelagh&stay=2 ----------
+// Used by the area pages in /parking/, and handy for sharing a spot.
+try {
+  const q = new URLSearchParams(location.search);
+  const lat = parseFloat(q.get("lat")), lng = parseFloat(q.get("lng"));
+  if (lat > 53.1 && lat < 53.7 && lng > -6.7 && lng < -5.9) // roughly County Dublin
+    state.dest = { name: (q.get("name") || "Pinned spot").slice(0, 60), lat: +lat.toFixed(5), lng: +lng.toFixed(5) };
+  const stay = parseFloat(q.get("stay"));
+  if (stay > 0 && stay <= MAX_STAY_HOURS) { state.hours = stay; state.customStay = !STAYS.some(([v]) => v === stay); }
+} catch (e) {}
+
 // ---------- small helpers ----------
 function toast(text) { const e = $("toast"); e.textContent = text; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2400); }
 function segButtons(el, items, current, onPick) {

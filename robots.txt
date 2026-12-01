@@ -1,0 +1,5 @@
+# Parking Spotter: every page may be indexed.
+User-agent: *
+Allow: /
+
+Sitemap: https://parkingspotter.net/sitemap.xml
