@@ -59,7 +59,29 @@ function buildOptions() {
     });
   });
   const carparks = (window.CARPARKS || []).map(c => ({ ...c, id: "c" + c.id, kind: "carpark", council: "Dublin City", perHour: null }));
-  return [...meters, ...others, ...carparks];
+  // Shopping centre car parks (data/centre-carparks.js), with the prices the centres publish.
+  const centres = (window.CENTRE_CARPARKS || []).map(c => ({ ...c, id: "s" + c.id, kind: "carpark", centre: true, council: c.area,
+    perHour: c.perHour || null, schedule: c.paidHours ? { ...c.paidHours, confirmed: true } : null }));
+  return [...meters, ...others, ...carparks, ...centres];
+}
+
+// What a stay costs at a shopping centre car park. null = price not published.
+function centreCost(opt, arrive, hours) {
+  const stayMins = Math.round(hours * 60);
+  if (opt.perHour && opt.schedule) { // pay and display, charged by the hour during paid hours
+    const paid = paidMinutes(opt.schedule, arrive, hours);
+    return Math.round(opt.perHour * paid / 60 * 100) / 100;
+  }
+  const t = opt.tariff;
+  if (!t) return null;
+  // A flat price (or free) when the whole stay is inside one of the clock-time windows.
+  const start = arrive.getHours() * 60 + arrive.getMinutes();
+  for (const w of t.windows || []) {
+    for (const s of [start, start + 1440]) if (s >= w.from && s + stayMins <= w.to) return w.price;
+  }
+  for (const [upTo, price] of t.bands) if (stayMins <= upTo) return price;
+  const [lastMins, lastPrice] = t.bands[t.bands.length - 1];
+  return lastPrice + (t.thenPerHour || 0) * Math.ceil((stayMins - lastMins) / 60);
 }
 
 // What a stay costs at a meter, given the minutes that fall in paid hours.
@@ -110,6 +132,8 @@ function evaluate(opt, dest, hours, arrive, live) {
     const split = paidMinutesSplit(opt.schedule, arrive, hours);
     paidMins = split.total;
     cost = meterCost(opt, paidMins, split.sunday);
+  } else if (opt.centre) {
+    cost = centreCost(opt, new Date(arrive), hours);
   }
   // Longer than the street's time limit, during paid hours? (Only known outside Dublin City.)
   const overMax = !!(opt.maxStay && paidMins > opt.maxStay);

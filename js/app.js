@@ -168,8 +168,10 @@ function card(o, i, arrive) {
   } else {
     let live = "";
     if (o.live && o.live.free != null) live = ' · <span class="live' + (o.live.free < 30 ? " low" : "") + '">' + o.live.free + " spaces free</span>";
-    meta = "Multi-storey car park · " + o.walk + " min walk" + live;
-    price = '<div class="price unknown">Price at entrance</div>';
+    meta = (o.centre ? "Shopping centre car park" : "Multi-storey car park") + " · " + o.walk + " min walk" + live;
+    if (o.cost === 0) price = '<div class="price free">Free<small>for ' + stayLabel(state.hours) + "</small></div>";
+    else if (o.cost != null) price = '<div class="price">' + money(o.cost) + "<small>for " + stayLabel(state.hours) + "</small></div>";
+    else price = '<div class="price unknown">' + (o.centre ? "Check price" : "Price at entrance") + "</div>";
   }
   const main = document.createElement("button");
   main.type = "button"; main.className = "card-main"; main.setAttribute("aria-expanded", state.open === o.id);
@@ -196,6 +198,12 @@ function detail(o) {
     rows += "<dt>When you arrive</dt><dd>" + (charging ? "Charges apply" : "Free") + "</dd>";
     rows += "<dt>Meters here</dt><dd>" + (o.council === "South Dublin" ? "Paid parking along this street (council ref. " + esc(o.code) + ")"
       : o.meterCount + (o.meterCount === 1 ? " meter" : " meters") + " · nearest is no. " + esc(o.code)) + "</dd>";
+  } else if (o.centre) {
+    rows += "<dt>Price</dt><dd>" + esc(o.priceText) + "</dd>";
+    if (o.extra) rows += "<dt>Good to know</dt><dd>" + esc(o.extra) + "</dd>";
+    rows += "<dt>Spaces</dt><dd>" + esc(o.spaces) + ". The centre doesn’t publish live free spaces.</dd>";
+    rows += "<dt>Open</dt><dd>" + esc(o.open) + "</dd>";
+    rows += "<dt>Source</dt><dd>" + esc(o.source) + ". Prices change, so check the signs.</dd>";
   } else {
     rows += "<dt>Price</dt><dd>Not published as data. Shown at the entrance.</dd>";
     rows += "<dt>Spaces</dt><dd>" + (o.live && o.live.free != null ? o.live.free + " free (live, " + esc(o.live.updated || "recently") + ")"
